@@ -92,7 +92,10 @@ function onBatch(state: BarsState, _batch: Batch): OrderInput[] {
     targetBps = BRAKE_BPS;
   } else {
     // --- slow tilt: re-read the trailing 6-hour return once an hour ---
-    if ((st.seenBars - 1) % TILT_EVERY === 0 && st.closes.length > 1) {
+    // Also re-read it on the bar the brake lifts, so the book does not sit
+    // on the stale 30% brake target for up to an hour after the brake ends.
+    const brakeJustLifted = st.brakeUntil !== 0 && st.brakeUntil === st.seenBars;
+    if (((st.seenBars - 1) % TILT_EVERY === 0 || brakeJustLifted) && st.closes.length > 1) {
       const w = Math.min(TILT_WIN, st.closes.length - 1);
       const now = st.closes[st.closes.length - 1];
       const then = st.closes[st.closes.length - 1 - w];
